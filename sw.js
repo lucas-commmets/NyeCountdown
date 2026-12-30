@@ -1,5 +1,5 @@
-const CACHE_NAME = "nye-2027-v4";
-const ASSETS = ["./", "./index.html", "./app.js", "./manifest.webmanifest"];
+const CACHE_NAME = "nye-2027-v7";
+const ASSETS = ["./", "./index.html", "./audio.js", "./app.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
