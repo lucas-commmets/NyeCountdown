@@ -3,12 +3,27 @@ if ("serviceWorker" in navigator) {
 }
 
 let audioCtx = null;
+let wakeLock = null;
 const soundBtn = document.getElementById("soundBtn");
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && audioCtx) keepAwake();
+});
 
 function unlockAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   if (audioCtx.state === "suspended") audioCtx.resume();
-  soundBtn.textContent = "🔊 Sound Armed";
+  keepAwake();
+  soundBtn.textContent = "🔊 Armed & Awake";
   soundBtn.classList.add("armed");
 }
 soundBtn.addEventListener("click", unlockAudio);
@@ -16,48 +31,78 @@ soundBtn.addEventListener("click", unlockAudio);
 function playConfettiPop() {
   if (!audioCtx) unlockAudio();
   const now = audioCtx.currentTime;
+  const sr = audioCtx.sampleRate;
 
-  const osc = audioCtx.createOscillator();
-  const oscGain = audioCtx.createGain();
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(190, now);
-  osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
-  oscGain.gain.setValueAtTime(0.9, now);
-  oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-  osc.connect(oscGain).connect(audioCtx.destination);
-  osc.start(now);
-  osc.stop(now + 0.26);
-
-  const bufferSize = Math.floor(audioCtx.sampleRate * 0.45);
-  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.09));
+  const popLen = Math.floor(sr * 0.035);
+  const popBuf = audioCtx.createBuffer(1, popLen, sr);
+  const popData = popBuf.getChannelData(0);
+  for (let i = 0; i < popLen; i++) {
+    popData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / popLen, 4);
   }
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = noiseBuffer;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.frequency.setValueAtTime(1800, now);
-  filter.Q.value = 0.8;
-  const noiseGain = audioCtx.createGain();
-  noiseGain.gain.setValueAtTime(0.85, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-  noise.connect(filter).connect(noiseGain).connect(audioCtx.destination);
-  noise.start(now);
 
-  new Array(523.25, 659.25, 783.99, 1046.5, 1318.5).forEach((freq, idx) => {
-    const chime = audioCtx.createOscillator();
-    const cGain = audioCtx.createGain();
-    const start = now + 0.08 + idx * 0.065;
-    chime.type = "sine";
-    chime.frequency.setValueAtTime(freq, start);
-    cGain.gain.setValueAtTime(0.16, start);
-    cGain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
-    chime.connect(cGain).connect(audioCtx.destination);
-    chime.start(start);
-    chime.stop(start + 0.56);
-  });
+  const popFilter = audioCtx.createBiquadFilter();
+  popFilter.type = "bandpass";
+  popFilter.frequency.setValueAtTime(1400, now);
+  popFilter.Q.value = 1.2;
+
+  const pop1 = audioCtx.createBufferSource();
+  pop1.buffer = popBuf;
+  const pop1Gain = audioCtx.createGain();
+  pop1Gain.gain.setValueAtTime(1.6, now);
+  pop1.connect(popFilter).connect(pop1Gain).connect(audioCtx.destination);
+  pop1.start(now);
+
+  const pop2 = audioCtx.createBufferSource();
+  pop2.buffer = popBuf;
+  const pop2Gain = audioCtx.createGain();
+  pop2Gain.gain.setValueAtTime(1.15, now + 0.11);
+  pop2.connect(popFilter).connect(pop2Gain).connect(audioCtx.destination);
+  pop2.start(now + 0.11);
+
+  const burstLen = Math.floor(sr * 0.55);
+  const burstBuf = audioCtx.createBuffer(1, burstLen, sr);
+  const burstData = burstBuf.getChannelData(0);
+  for (let i = 0; i < burstLen; i++) {
+    const t = i / sr;
+    const flutter = 0.75 + 0.25 * Math.sin(t * 140);
+    burstData[i] = (Math.random() * 2 - 1) * Math.exp(-t * 8.5) * flutter;
+  }
+  const burstSrc = audioCtx.createBufferSource();
+  burstSrc.buffer = burstBuf;
+
+  const highpass = audioCtx.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.setValueAtTime(2200, now);
+
+  const burstGain = audioCtx.createGain();
+  burstGain.gain.setValueAtTime(1.1, now + 0.008);
+  burstSrc.connect(highpass).connect(burstGain).connect(audioCtx.destination);
+  burstSrc.start(now + 0.008);
+}
+
+function playFireworkBoom() {
+  if (!audioCtx || audioCtx.state !== "running") return;
+  const now = audioCtx.currentTime;
+  const sr = audioCtx.sampleRate;
+  const len = Math.floor(sr * 0.35);
+  const buf = audioCtx.createBuffer(1, len, sr);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.08));
+  }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(420, now);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.22, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+  src.connect(lp).connect(gain).connect(audioCtx.destination);
+  src.start(now);
 }
 
 let target = new Date("2027-01-01T00:00:00+11:00").getTime();
@@ -161,6 +206,7 @@ function spawnFirework(burstNow = false) {
 }
 
 function explode(x, y, color) {
+  playFireworkBoom();
   for (let i = 0; i < 55; i++) {
     const angle = (Math.PI * 2 * i) / 55 + (Math.random() - 0.5) * 0.2;
     const speed = Math.random() * 4.5 + 1.5;
