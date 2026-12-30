@@ -1,4 +1,4 @@
-const CACHE_NAME = "nye-2027-v7";
+const CACHE_NAME = "nye-2027-v9";
 const ASSETS = ["./", "./index.html", "./audio.js", "./app.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
