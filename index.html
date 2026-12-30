@@ -29,6 +29,7 @@
       border-radius: 999px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
     }
     button.armed { border-color: #4ade80; color: #4ade80; }
+    #backBtn { display: none; border-color: #ffd369; color: #ffd369; }
     .overlay {
       position: relative; z-index: 2; height: 100%;
       display: flex; flex-direction: column; align-items: center;
@@ -49,12 +50,15 @@
       min-width: clamp(86px, 18vw, 150px); padding: clamp(14px, 2.5vw, 24px) 16px;
       border-radius: 18px; background: rgba(15, 18, 42, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(10px);
+      transition: transform 0.15s ease, border-color 0.2s ease;
     }
+    .unit.final { border-color: #ff6ec7; box-shadow: 0 0 28px rgba(255, 110, 199, 0.35); }
     .num {
       font-size: clamp(2.2rem, 6vw, 4.4rem); font-weight: 800;
       font-variant-numeric: tabular-nums; color: #7cf4ff;
       text-shadow: 0 0 20px rgba(124, 244, 255, 0.75);
     }
+    .unit.final .num { color: #ffd369; text-shadow: 0 0 24px rgba(255, 211, 105, 0.9); }
     .label {
       margin-top: 6px; font-size: 0.8rem; letter-spacing: 0.2em;
       text-transform: uppercase; color: rgba(255, 255, 255, 0.72);
@@ -70,8 +74,9 @@
 <body>
   <canvas id="fx"></canvas>
   <div class="controls">
+    <button id="backBtn">↩ Back</button>
     <button id="soundBtn">🔇 Enable Sound</button>
-    <button id="testBtn">🎉 Test 5s</button>
+    <button id="testBtn">🎉 Test 10s</button>
   </div>
   <main class="overlay">
     <div class="eyebrow">New Year’s Eve</div>
@@ -80,7 +85,7 @@
       <div class="unit"><div class="num" id="days">00</div><div class="label">Days</div></div>
       <div class="unit"><div class="num" id="hours">00</div><div class="label">Hours</div></div>
       <div class="unit"><div class="num" id="minutes">00</div><div class="label">Minutes</div></div>
-      <div class="unit"><div class="num" id="seconds">00</div><div class="label">Seconds</div></div>
+      <div class="unit" id="secUnit"><div class="num" id="seconds">00</div><div class="label">Seconds</div></div>
     </div>
     <div class="celebrate" id="celebrate">Happy New Year 2027!</div>
   </main>
